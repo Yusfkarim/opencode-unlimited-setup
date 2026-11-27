@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# OpenCode Desktop through the local WARP lane.
+# Electron honours --proxy-server for its network stack; the env vars cover
+# any Node-side requests. Bypass list keeps loopback traffic direct.
+set -u
+
+SERVICE_PORT="${OUC_SERVICE_PROXY_PORT:-41987}"
+PROXY="http://127.0.0.1:${SERVICE_PORT}"
+
+REAL="${OUC_DESKTOP_BIN:-}"
+if [ -z "$REAL" ]; then
+  for c in /usr/local/bin/opencode-desktop \
+           /data/opencode-runtime/opt/OpenCode/ai.opencode; do
+    [ -x "$c" ] || continue
+    grep -qs "proxy-server" "$c" && continue
+    REAL="$c"; break
+  done
+fi
+[ -n "$REAL" ] || { echo "opencode-desktop binary not found" >&2; exit 1; }
+
+export HTTP_PROXY="$PROXY"
+export HTTPS_PROXY="$PROXY"
+export http_proxy="$PROXY"
+export https_proxy="$PROXY"
+export NO_PROXY="127.0.0.1,localhost,::1"
+export no_proxy="$NO_PROXY"
+
+exec "$REAL" \
+  --proxy-server="$PROXY" \
+  --proxy-bypass-list="127.0.0.1;localhost;::1;*.local" \
+  "$@"

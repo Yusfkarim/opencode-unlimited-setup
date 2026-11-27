@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# OpenCode CLI through the local WARP lane.
+# Starts an ephemeral HTTP CONNECT proxy (zen_proxy.py) that forwards to
+# WARP's SOCKS listener on 127.0.0.1:40000, then execs the real binary.
+set -u
+
+DEST="${OUC_DEST:-${XDG_DATA_HOME:-$HOME/.local/share}/opencode-unlimited}"
+REAL="${OUC_REAL_BIN:-}"
+if [ -z "$REAL" ]; then
+  for c in /usr/local/bin/opencode /usr/bin/opencode "$HOME/.opencode/bin/opencode"; do
+    [ -x "$c" ] || continue
+    grep -qs "zen-lane" "$c" && continue
+    REAL="$c"; break
+  done
+fi
+[ -x "$REAL" ] || { echo "opencode binary not found" >&2; exit 1; }
+
+exec bash "$DEST/scripts/zen-lane.sh" "$@"
